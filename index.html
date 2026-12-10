@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="description" content="KinoStudio Tycoon — gra przeglądarkowa o tworzeniu filmów i seriali, platformach streamingowych, festiwalach i nagrodach. Autor: Damian Kita." />
+<title>KinoStudio Tycoon — gra o branży filmowej i serialowej</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+.kino { --bg:#0b0d13; --bg2:#12151f; --card:#161a26; --card2:#1c2130; --line:#2a3145; --tx:#eef1f8; --tx2:#9aa3b8; --acc:#f5c518; --acc2:#7c5cff; --good:#3ddc84; --bad:#ff5d73; }
+.kino[data-theme="light"] { --bg:#f4f5fa; --bg2:#ffffff; --card:#ffffff; --card2:#eef0f7; --line:#d8dcea; --tx:#171a23; --tx2:#5b6274; --acc:#b8860b; --acc2:#5b3df0; --good:#0f9d58; --bad:#d33b4e; }
+body { margin:0; }
+.kino { background: var(--bg); color: var(--tx); min-height: 100vh; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.kino a { color: inherit; }
+.kcard { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.kbtn { border-radius: 12px; padding: 10px 16px; font-weight: 600; border: 1px solid var(--line); background: var(--card2); color: var(--tx); cursor: pointer; transition: transform .08s ease, filter .15s ease; font-size: 14px; min-height: 42px; font-family: inherit; }
+.kbtn:hover { filter: brightness(1.12); } .kbtn:active { transform: scale(.97); }
+.kbtn-p { background: var(--acc); color:#141414; border-color: transparent; }
+.kbtn-s { background: var(--acc2); color:#fff; border-color: transparent; }
+.kbtn-ghost { background: transparent; }
+.kbadge { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 12px; font-size:12px; font-weight:600; border:1px solid var(--line); background: var(--card2); color: var(--tx2); }
+.kpill { border-radius:999px; padding:6px 14px; font-size:13px; font-weight:700; border:1px solid var(--line); background:var(--card2); color:var(--tx); cursor:pointer; min-height:38px; font-family:inherit; }
+.kpill.on { background:var(--acc); color:#141414; border-color:transparent; }
+input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:26px; background:transparent; cursor:pointer; }
+input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:6px; background: var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; margin-top:-9px; border-radius:50%; background:var(--acc); border:3px solid var(--bg2); }
+input[type=range]::-moz-range-track { height:6px; border-radius:6px; background: var(--line); }
+input[type=range]::-moz-range-thumb { width:20px; height:20px; border-radius:50%; background:var(--acc); border:3px solid var(--bg2); }
+.klink { color: var(--acc); text-decoration: underline; text-underline-offset: 3px; word-break: break-word; }
+.kbar { height:10px; border-radius:8px; background:var(--line); overflow:hidden; }
+.kbar > div { height:100%; border-radius:8px; background: linear-gradient(90deg, var(--acc2), var(--acc)); transition: width .4s ease; }
+.kmodal-bg { position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:flex-end; justify-content:center; z-index:50; padding:0; }
+@media (min-width: 640px) { .kmodal-bg { align-items:center; padding:24px; } }
+.kmodal { background:var(--card); border:1px solid var(--line); border-radius:20px 20px 0 0; width:100%; max-width:640px; max-height:88vh; overflow-y:auto; padding:20px; }
+@media (min-width:640px){ .kmodal { border-radius:20px; } }
+@keyframes kpop { 0% { transform:scale(.9); opacity:0 } 100% { transform:scale(1); opacity:1 } }
+.kpop { animation: kpop .25s ease; }
+@keyframes kfade { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+.kfade { animation: kfade .3s ease; }
+.kfooter { border-top:1px solid var(--line); background:var(--bg2); }
+</style>
+</head>
+<body>
+<div id="app" class="kino" data-theme="dark">
+
+  <header style="position:sticky;top:0;z-index:40;padding:12px;background:var(--bg2);border-bottom:1px solid var(--line)">
+    <div style="max-width:1024px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:30px">🎬</span>
+        <div>
+          <h1 style="font-weight:800;font-size:18px;margin:0;line-height:1.2">KinoStudio Tycoon</h1>
+          <p style="font-size:11px;margin:0;color:var(--tx2)">Graj · poznawaj · twórz — branża filmowa i serialowa</p>
+        </div>
+      </div>
+      <div id="stats" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
+  </header>
+
+  <nav style="padding:8px 12px;background:var(--bg)">
+    <div id="nav" style="max-width:1024px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px"></div>
+  </nav>
+
+  <main id="main" style="max-width:1024px;margin:0 auto;padding:8px 12px 96px"></main>
+
+  <footer class="kfooter" style="margin-top:32px;padding:20px 16px">
+    <div style="max-width:1024px;margin:0 auto;text-align:center;font-size:12px;color:var(--tx2)">
+      <p style="margin:0 0 4px">🎬 <b style="color:var(--tx)">KinoStudio Tycoon</b> — gra rozrywkowo-edukacyjna o branży filmowej i serialowej</p>
+      <p style="margin:0 0 8px">Autor: <a class="klink" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener"><b>Damian Kita</b></a></p>
+      <p style="margin:0">Źródła: PISF · Polish Film Commission · MKiDN · festiwale (Gdynia, Camerimage, Cannes, Wenecja, Berlinale) · akademie (AMPAS, EFA, Emmy, BAFTA) · Filmweb, IMDb, Box Office Mojo. Dane rynkowe są orientacyjne.</p>
+    </div>
+  </footer>
+</div>
+
+<div id="toasts" style="position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;max-width:420px"></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   KinoStudio Tycoon — wersja samodzielna (czysty HTML + JS)
+   Autor: Damian Kita (https://linktr.ee/kitadamian)
+   ============================================================ */
+
+/* ---------------- DANE EDUKACYJNE ---------------- */
+const PLATFORMS = [
+  { name: "Netflix", emoji: "🔴", note: "Największy katalog własnych produkcji; pierwszy polski serial oryginalny to „1983” (2018). Top 10 tygodni: top10.netflix.com", url: "https://www.netflix.com/pl/", price: "od ok. 37 zł/mies." },
+  { name: "HBO Max", emoji: "🟣", note: "Produkcje HBO, Warner i biblioteka TVN; rekordzista Emmy „Gra o tron”.", url: "https://www.hbomax.com/pl/pl", price: "od ok. 29,99 zł/mies." },
+  { name: "Disney+", emoji: "🏰", note: "Marvel, Star Wars, Pixar, Walt Disney + strefa Star.", url: "https://www.disneyplus.com/pl-pl", price: "od ok. 29 zł/mies." },
+  { name: "Prime Video", emoji: "🔵", note: "Serwis Amazon; filmy, seriale i kanały dodatkowe.", url: "https://www.primevideo.com/", price: "od ok. 29 zł/mies." },
+  { name: "SkyShowtime", emoji: "🟡", note: "Wspólne przedsięwzięcie Sky (Comcast) i Paramount; kolekcje SkyShowtime Originals.", url: "https://www.skyshowtime.com/", price: "od ok. 25 zł/mies." },
+  { name: "Apple TV", emoji: "🍎", note: "Prestiżowe seriale oryginalne, np. nagradzane komedie i dramaty.", url: "https://tv.apple.com/pl", price: "od ok. 39 zł/mies." },
+  { name: "CANAL+", emoji: "⚫", note: "Kino premium, sport i polskie produkcje.", url: "https://pl.canalplus.com/", price: "od ok. 29 zł/mies." },
+  { name: "MUBI", emoji: "🎬", note: "Kino artystyczne i autorskie — „kuratorski” serwis z jednym filmem dziennie w klasyce.", url: "https://mubi.com/pl", price: "od ok. 39 zł/mies." },
+];
+
+const QUIZ = [
+  { cat: "Nagrody", q: "Który polski film zdobył Oscara za najlepszy film międzynarodowy w 2015 roku?", a: ["„Ida” reż. Pawła Pawlikowskiego", "„Wesele” Wojciecha Smarzowskiego", "„Katyń” Andrzeja Wajdy", "„Powrót” z 2003 roku"], c: 0, e: "„Ida” była pierwszym polskim filmem z Oscarem w tej kategorii.", url: "https://www.oscars.org/", src: "oscars.org" },
+  { cat: "Nagrody", q: "Za który film Zbigniew Rybczyński otrzymał Oscara w 1983 roku?", a: ["„Tango”", "„Światełka”", "„Nowa Księga Dialoqów”", "„Steps”"], c: 0, e: "Oscar w kategorii krótkiego filmu animowanego za „Tango” (1976) — nagrodę odebrano w 1983 r.", url: "https://www.oscars.org/", src: "oscars.org" },
+  { cat: "Nagrody", q: "Który polski reżyser odebrał honorowego Oscara za całokształt twórczości w 2000 roku?", a: ["Andrzej Wajda", "Krzysztof Kieślowski", "Roman Polański", "Jerzy Skolimowski"], c: 0, e: "Andrzej Wajda, autor m.in. „Kanału”, „Popiołu i diamentu” i „Człowieka z żelaza”.", url: "https://www.oscars.org/", src: "oscars.org" },
+  { cat: "Nagrody", q: "Kto zdobył Oscara za reżyserię filmu „Pianista” (2002)?", a: ["Roman Polański", "Steven Spielberg", "Ridley Scott", "Pedro Almodóvar"], c: 0, e: "„Pianista” przyniósł Oscary za reżyserię, scenariusz adaptowany i aktorstwo męskie (Adrien Brody).", url: "https://www.oscars.org/", src: "oscars.org" },
+  { cat: "Nagrody", q: "Jak nazywa się główna nagroda Festiwalu Polskich Filmów Fabularnych w Gdyni?", a: ["Złote Lwy", "Srebrne Lwy", "Złota Kaczka", "Orzeł"], c: 0, e: "Złote Lwy to najważniejsza nagroda najstarszego festiwalu polskiego kina w Gdyni.", url: "https://festiwalgdynia.pl/", src: "festiwalgdynia.pl" },
+  { cat: "Nagrody", q: "Czym są nagrody filmowe „Orły”?", a: ["Polskimi Nagrodami Filmowymi przyznawanymi przez branżę", "Nagrodami krytyków francuskich", "Nagrodą festiwalu w Karlowych Warach", "Nagrodą za efekty specjalne"], c: 0, e: "Polskie Nagrody Filmowe Orły przyznaje Akademia złożona z twórców polskiego kina.", url: "https://sfp.org.pl/", src: "SFP" },
+  { cat: "Nagrody", q: "Kto przyznaje Europejskie Nagrody Filmowe (EFA)?", a: ["Europejska Akademia Filmowa", "Komisja Europejska", "Festiwal w Cannes", "BAFTA"], c: 0, e: "Europejska Akademia Filmowa (zał. 1988) przyznaje EFA — europejski odpowiednik Oscarów.", url: "https://www.europeanfilmacademy.org/", src: "europeanfilmacademy.org" },
+  { cat: "Nagrody", q: "Który dramatyczny serial zdobył rekordową liczbę nagród Emmy?", a: ["„Gra o tron”", "„Przyjaciele”", "„Downton Abbey”", "„The Crown”"], c: 0, e: "„Gra o tron” HBO to rekordzista wśród seriali dramatycznych pod względem liczby wygranych Emmy.", url: "https://www.emmys.com/", src: "emmys.com" },
+  { cat: "Nagrody", q: "BAFTA to nagrody przyznawane przez akademię z kraju...", a: ["Wielkiej Brytanii", "Australii", "Belgii", "Kanady"], c: 0, e: "BAFTA — British Academy of Film and Television Arts.", url: "https://www.bafta.org/", src: "bafta.org" },
+  { cat: "Festiwale", q: "Główna nagroda festiwalu w Cannes to...", a: ["Złota Palma", "Złoty Niedźwiedź", "Złoty Lew", "Srebrna Muszla"], c: 0, e: "Złotą Palmę przyznaje jury Festiwalu Filmowego w Cannes.", url: "https://www.festival-cannes.com/en", src: "festival-cannes.com" },
+  { cat: "Festiwale", q: "Który festiwal uchodzi za najstarszy festiwal filmowy świata?", a: ["Mostra w Wenecji (od 1932)", "Cannes (od 1946)", "Berlinale (od 1951)", "TIFF w Toronto (od 1976)"], c: 0, e: "Międzynarodowy Festiwal Filmowy w Wenecji odbył się po raz pierwszy w 1932 roku.", url: "https://www.labiennale.org/en/cinema", src: "labiennale.org" },
+  { cat: "Festiwale", q: "W którym polskim mieście odbywa się festiwal Camerimage?", a: ["Toruń", "Gdynia", "Kraków", "Warszawa"], c: 0, e: "EnergaCamerimage w Toruniu to światowy festiwal poświęcony sztuce operatorskiej.", url: "https://camerimage.pl/", src: "camerimage.pl" },
+  { cat: "Festiwale", q: "Krakowski Festiwal Filmowy wyspecjalizował się w filmach...", a: ["dokumentalnych i animowanych", "akcji", "familijnych", "muzycznych"], c: 0, e: "KFF (od 1961) to jeden z najstarszych festiwali dokumentu i animacji na świecie.", url: "https://krakowfilmfestival.pl/", src: "krakowfilmfestival.pl" },
+  { cat: "Festiwale", q: "Złotą Palmę w 2025 roku zdobył film...", a: ["„It Was Just an Accident” (Był sobie wypadek) Jafara Panahiego", "„Anora” Seana Bakera", "„Emilia Perez”", "„The Zone of Interest”"], c: 0, e: "W maju 2025 r. Złotą Palmę otrzymał Jafar Panahi za „It Was Just an Accident”.", url: "https://www.festival-cannes.com/en", src: "festival-cannes.com" },
+  { cat: "Festiwale", q: "Który film zdobył Złotą Palmę w 2024 r., a potem Oscara za najlepszy film?", a: ["„Anora”", "„Oppenheimer”", "„Parasite”", "„CODA”"], c: 0, e: "„Anora” Seana Bakera: Złota Palma 2024 i Oscar za najlepszy film 2025.", url: "https://www.oscars.org/", src: "oscars.org" },
+  { cat: "Festiwale", q: "Warszawski Festiwal Filmowy odbywa się zwykle...", a: ["w październiku", "w lutym", "w maju", "w grudniu"], c: 0, e: "WFF to jeden z najważniejszych polskich festiwali; tradycyjnie w październiku.", url: "https://wff.pl/", src: "wff.pl" },
+  { cat: "Polska branża", q: "Która instytucja państwowa finansuje polską kinematografię (dotacje, stypendia, promocję)?", a: ["Polski Instytut Sztuki Filmowej (PISF)", "NBP", "PFRON", "PARP"], c: 0, e: "PISF wspiera produkcję, edukację filmową, festiwale, modernizację kin i promocję polskiego filmu za granicą.", url: "https://pisf.pl/", src: "pisf.pl" },
+  { cat: "Polska branża", q: "Ile wynosi zwrot kosztów produkcji (cash rebate) oferowany w Polsce?", a: ["30%", "5%", "75%", "12%"], c: 0, e: "Polska oferuje 30% zwrotu kwalifikowanych kosztów produkcji — program prowadzi PISF.", url: "https://pfc.pisf.pl/funding/", src: "Polish Film Commission" },
+  { cat: "Polska branża", q: "Gdzie można składać wnioski o dofinansowanie produkcji filmowej w PISF?", a: ["W systemie wniosków online (edu-wnioski.pisf.pl)", "Tylko listownie", "Na poczcie", "Wyłącznie osobiście w Toruniu"], c: 0, e: "PISF prowadzi system elektronicznych wniosków: sesje „nabór ciągły”.", url: "https://edu-wnioski.pisf.pl/", src: "edu-wnioski.pisf.pl" },
+  { cat: "Polska branża", q: "Jak nazywa się największa baza danych o polskim filmie?", a: ["filmpolski.pl", "moviepoland.com", "kino24.pl", "filmopedia.pl"], c: 0, e: "filmpolski.pl — internetowa baza filmu polskiego prowadzona przy Uniwersytecie Śląskim.", url: "https://filmpolski.pl/", src: "filmpolski.pl" },
+  { cat: "Polska branża", q: "Jak nazywa się najpopularniejszy polski serwis z ocenami i recenzjami filmów?", a: ["Filmweb", "Flixster PL", "KinoPolska+", "MediaKino"], c: 0, e: "Filmweb (zał. 1998) to największy polski serwis społecznościowy o filmach i serialach.", url: "https://www.filmweb.pl/", src: "filmweb.pl" },
+  { cat: "Polska branża", q: "Który serial był pierwszą polską produkcją oryginalną Netflixa?", a: ["„1983”", "„Wataha”", "„Rojst”", "„Sexify”"], c: 0, e: "„1983” (2018) — pierwszy polski serial oryginalny Netflixa.", url: "https://top10.netflix.com/pl", src: "top10.netflix.com" },
+  { cat: "Streaming i rynek", q: "Co oznacza skrót VOD?", a: ["Video on Demand — wideo na żądanie", "Very Old Drama", "Video of the Day", "Voice of Directors"], c: 0, e: "VOD: SVOD (subskrypcja), TVOD (wypożyczenie), AVOD (z reklamą).", url: "https://www.filmweb.pl/", src: "filmweb.pl" },
+  { cat: "Streaming i rynek", q: "W którym roku Netflix uruchomił usługę streamingu?", a: ["2007", "1997", "2013", "1999"], c: 0, e: "Netflix założony w 1997 r., streaming w 2007 r.; pierwsza własna serialowa produkcja — „House of Cards” (2013).", url: "https://about.netflix.com/en", src: "about.netflix.com" },
+  { cat: "Streaming i rynek", q: "Który film jest najbardziej dochodowy w historii box office?", a: ["„Avatar” (2009)", "„Avengers: Endgame”", "„Titanic”", "„Gwiezdne wojny: Przebudzenie mocy”"], c: 0, e: "„Avatar” Jamesa Camerona — ok. 2,9 mld USD światowego box office (wg Box Office Mojo).", url: "https://www.boxofficemojo.com/chart/top_lifetime_gross/", src: "boxofficemojo.com" },
+  { cat: "Streaming i rynek", q: "Które przedsięwzięcie tworzy serwis SkyShowtime?", a: ["Sky (Comcast) i Paramount", "Disney i Warner", "Netflix i Amazon", "CANAL+ i TVN"], c: 0, e: "SkyShowtime to joint venture Comcastu (Sky, NBCUniversal) i Paramount Global.", url: "https://www.skyshowtime.com/", src: "skyshowtime.com" },
+  { cat: "Kulis produkcji", q: "Za co odpowiada operator filmowy (autor zdjęć)?", a: ["Za obraz: kadry, światło, kamerę", "Za wybór aktorów", "Za montaż dźwięku", "Za dystrybucję filmu"], c: 0, e: "Autor zdjęć (DOP) odpowiada za zdjęcia, światło i kamerę.", url: "https://camerimage.pl/", src: "camerimage.pl" },
+  { cat: "Kulis produkcji", q: "Co robi producent filmowy?", a: ["Zarządza projektem: finansowanie, budżet, harmonogram, zespół", "Pisze dialogi", "Nagrywa dźwięk na planie", "Montuje trailer"], c: 0, e: "Producent odpowiada za całość produkcji — od rozwoju po dystrybucję.", url: "https://pisf.pl/", src: "pisf.pl" },
+  { cat: "Kulis produkcji", q: "Czym jest test kwalifikacyjny produkcji przy cash rebacie?", a: ["Kryteria, które produkcja musi spełnić, by uzyskać zwrot 30%", "Egzamin dla aktorów", "Test widowni przed premierą", "Kontrola techniczna kin"], c: 0, e: "Certyfikat potwierdza prawo do zwrotu kosztów (kryteria kulturowe i inne).", url: "https://pfc.pisf.pl/funding/", src: "pfc.pisf.pl" },
+  { cat: "Kulis produkcji", q: "Gdzie w Polsce można studiować reżyserię na uczelni filmowej?", a: ["Szkoła Filmowa w Łodzi (PWSFTviT)", "Politechnika Gdańska", "AWF Katowice", "Szkoła Główna Handlowa"], c: 0, e: "PWSFTviT w Łodzi to legendarne „filmówka” — alma mater wielu twórców.", url: "https://filmschool.lodz.pl/", src: "filmschool.lodz.pl" },
+];
+
+const TRIVIA = [
+  { t: "Polski Oscar po latach", d: "„Ida” Pawła Pawlikowskiego to pierwszy polski film z Oscarem za najlepszy film nieanglojęzyczny (2015). Zdjęcia kręcono bardzo tanio — w 4:3, czarno-biało.", url: "https://www.oscars.org/", s: "oscars.org", e: "🏆" },
+  { t: "Oscar za „Tango”", d: "Zbigniew Rybczyński zdobył Oscara (wręczonego w 1983 r.) za eksperymentalne „Tango” — animację zbudowaną z tysięcy nakładających się zdarzeń na jednej planie obrazu.", url: "https://www.oscars.org/", s: "oscars.org", e: "🕺" },
+  { t: "Toruń = światowa stolica operatorów", d: "Camerimage w Toruniu to jedyny na taką skalę festiwal na świecie poświęcony autorom zdjęć. Przyjeżdżają legendy z Hollywood.", url: "https://camerimage.pl/", s: "camerimage.pl", e: "🎥" },
+  { t: "30% na film w Polsce", d: "Polska oferuje produkcjom 30% zwrotu kosztów (cash rebate) — dlatego zagraniczne ekipy chętnie kręcą u nas (np. „Wiedźmin”, wielkie seriale).", url: "https://pfc.pisf.pl/funding/", s: "Polish Film Commission", e: "💰" },
+  { t: "Nabór ciągły PISF", d: "Wnioski o dofinansowanie filmów fabularnych, dokumentalnych, animowanych, debiutów i kina familijnego można składać online w trybie ciągłym.", url: "https://edu-wnioski.pisf.pl/", s: "edu-wnioski.pisf.pl", e: "📄" },
+  { t: "Rekordzista Emmy", d: "„Gra o tron” zdobyła rekordową liczbę nagród Emmy wśród seriali dramatycznych. Rekordy liczbą nominacji bije „Saturday Night Live”.", url: "https://www.emmys.com/", s: "emmys.com", e: "🥇" },
+  { t: "Najstarszy festiwal świata", d: "Wenecja (od 1932) to najstarszy festiwal filmowy świata. Cannes ruszyło dopiero w 1946 r.", url: "https://www.labiennale.org/en/cinema", s: "labiennale.org", e: "🦁" },
+  { t: "Filmweb vs świat", d: "Filmweb powstał w 1998 r. i jest jednym z największych filmowych serwisów społecznościowych w Europie — oceny „średniej Filmwebu” to u nas standard branżowy.", url: "https://www.filmweb.pl/", s: "filmweb.pl", e: "⭐" },
+  { t: "Box office top 1", d: "„Avatar” (2,9 mld USD) i „Avengers: Endgame” (2,8 mld USD) to jedne z dwóch filmów, które przekroczyły próg 2,5 mld USD.", url: "https://www.boxofficemojo.com/chart/top_lifetime_gross/", s: "boxofficemojo.com", e: "💵" },
+  { t: "Serialowa rewolucja", d: "Netflix wprowadził streaming w 2007 r. Dziś w Polsce działa kilkanaście serwisów VOD — ceny sprawdzaj zawsze na oficjalnych stronach, bo często się zmieniają.", url: "https://about.netflix.com/en", s: "about.netflix.com", e: "📺" },
+  { t: "Debiut na festiwalu", d: "Wielu reżyserów zaczyna od krótkiego metrażu na Krakowskim Festiwalu Filmowym (dokument/animacja) albo od debiutu fabularnego w Gdyni.", url: "https://krakowfilmfestival.pl/", s: "krakowfilmfestival.pl", e: "🎓" },
+  { t: "Łódzka „filmówka”", d: "Szkoła Filmowa w Łodzi (PWSFTviT) wychowała kilkudziesięciu Oscarowiczów i laureatów Cannes — m.in. Polańskiego, Wajdę, Kieślowskiego.", url: "https://filmschool.lodz.pl/", s: "filmschool.lodz.pl", e: "🏫" },
+];
+
+const EDU_GROUPS = [
+  { t: "Dofinansowania i instytucje", items: [
+    { n: "Polski Instytut Sztuki Filmowej (PISF)", u: "https://pisf.pl/", d: "Dotacje, stypendia, promocja, raporty o rynku audiowizualnym" },
+    { n: "PISF — system wniosków", u: "https://edu-wnioski.pisf.pl/", d: "Produkcja, debiuty, dokument, animacja, edukacja — nabór ciągły" },
+    { n: "Polish Film Commission — funding", u: "https://pfc.pisf.pl/funding/", d: "30% cash rebate, koprodukcje, fundusze regionalne" },
+    { n: "MKiDN", u: "https://www.gov.pl/web/kultura", d: "Ministerstwo Kultury i Dziedzictwa Narodowego — programy i konkursy" },
+  ]},
+  { t: "Związki, stowarzyszenia, fundacje", items: [
+    { n: "Stowarzyszenie Filmowców Polskich (SFP)", u: "https://sfp.org.pl/", d: "Największa organizacja twórców filmowych w Polsce, nagrody Orły" },
+    { n: "Filmoteka Narodowa — FINA", u: "https://finf.pl/", d: "Archiwum i cyfryzacja polskiego dziedzictwa audiowizualnego" },
+    { n: "Ninateka", u: "https://ninateka.pl/", d: "Darmowe filmy, dokumenty i nagrania online od FINA" },
+    { n: "Film Commission Poland", u: "https://pfc.pisf.pl/", d: "Lokalizacje planów, koprodukcje, pomoc dla produkcji w Polsce" },
+  ]},
+  { t: "Edukacja filmowa (darmowe i oficjalne)", items: [
+    { n: "PISF — edukacja filmowa", u: "https://pisf.pl/", d: "Programy edukacyjne, Filmoteka Szkolna (zakładka Edukacja)" },
+    { n: "Szkoła Filmowa w Łodzi", u: "https://filmschool.lodz.pl/", d: "Reżyseria, operatorska, produkcja — studia w Polsce" },
+    { n: "Szkoła Wajdy", u: "https://wajdaschool.pl/", d: "Warsztaty i studia podyplomowe dla twórców" },
+    { n: "filmpolski.pl", u: "https://filmpolski.pl/", d: "Największa baza wiedzy o polskim filmie i serialach" },
+  ]},
+  { t: "Festiwale filmowe w Polsce i na świecie", items: [
+    { n: "Festiwal w Gdyni (Złote Lwy)", u: "https://festiwalgdynia.pl/", d: "Najważniejsze święto polskiego kina" },
+    { n: "Camerimage (Toruń)", u: "https://camerimage.pl/", d: "Festiwal sztuki operatorskiej" },
+    { n: "Warszawski Festiwal Filmowy", u: "https://wff.pl/", d: "Konkursy międzynarodowe w Warszawie" },
+    { n: "Krakowski Festiwal Filmowy", u: "https://krakowfilmfestival.pl/", d: "Dokument i animacja" },
+    { n: "Cannes", u: "https://www.festival-cannes.com/en", d: "Złota Palma" },
+    { n: "Berlinale", u: "https://www.berlinale.de/en/", d: "Złoty Niedźwiedź" },
+    { n: "Mostra w Wenecji", u: "https://www.labiennale.org/en/cinema", d: "Najstarszy festiwal świata" },
+  ]},
+  { t: "Nagrody — strony oficjalne", items: [
+    { n: "Oscary (AMPAS)", u: "https://www.oscars.org/", d: "Academy of Motion Picture Arts and Sciences" },
+    { n: "Emmy", u: "https://www.emmys.com/", d: "Nagrody telewizyjne" },
+    { n: "BAFTA", u: "https://www.bafta.org/", d: "Brytyjska akademia filmowa i telewizyjna" },
+    { n: "Europejskie Nagrody Filmowe", u: "https://www.europeanfilmacademy.org/", d: "Europejska Akademia Filmowa" },
+  ]},
+  { t: "Rankingi, recenzje, premiery", items: [
+    { n: "Filmweb", u: "https://www.filmweb.pl/", d: "Oceny, recenzje, premiery, forum filmowców" },
+    { n: "IMDb", u: "https://www.imdb.com/", d: "Największa baza filmowa świata + ranking Top 250" },
+    { n: "Rotten Tomatoes", u: "https://www.rottentomatoes.com/", d: "Agregat recenzji krytyków (Tomatometer)" },
+    { n: "Box Office Mojo", u: "https://www.boxofficemojo.com/", d: "Wyniki box office na świecie" },
+    { n: "Netflix Top 10", u: "https://top10.netflix.com/pl", d: "Oficjalne rankingi popularności Netflixa" },
+    { n: "Variety", u: "https://variety.com/", d: "Wiadomości o premierach i branży (EN)" },
+  ]},
+  { t: "Grupy i fora dyskusyjne", items: [
+    { n: "Forum Filmweb", u: "https://www.filmweb.pl/forum", d: "Dyskusje o filmach i serialach po polsku" },
+    { n: "Reddit r/movies", u: "https://www.reddit.com/r/movies/", d: "Największa międzynarodowa społeczność filmowa" },
+    { n: "Reddit r/television", u: "https://www.reddit.com/r/television/", d: "Serialowe dyskusje (EN)" },
+    { n: "Grupy filmowe na Facebooku", u: "https://www.facebook.com/search/groups?q=film", d: "Szukaj grup lokalnych ekip filmowych i fanów kina" },
+  ]},
+];
+
+/* ---------------- DANE GRY ---------------- */
+const GENRES = [
+  { id: "akcja", name: "Akcja", e: "💥", rec: 40, aud: 12, crit: -6 },
+  { id: "komedia", name: "Komedia", e: "😂", rec: 18, aud: 10, crit: -2 },
+  { id: "dramat", name: "Dramat", e: "🎭", rec: 14, aud: -6, crit: 12 },
+  { id: "horror", name: "Horror", e: "👻", rec: 10, aud: 6, crit: -4 },
+  { id: "scifi", name: "Sci-Fi", e: "🚀", rec: 45, aud: 8, crit: 0 },
+  { id: "animacja", name: "Animacja", e: "🧸", rec: 35, aud: 14, crit: 4 },
+  { id: "dokument", name: "Dokument", e: "📡", rec: 3, aud: -12, crit: 14 },
+  { id: "thriller", name: "Thriller", e: "🔪", rec: 18, aud: 4, crit: 4 },
+  { id: "familijny", name: "Familijny", e: "🎄", rec: 22, aud: 10, crit: -2 },
+];
+const DIRECTORS = [
+  { id: "debiutant", name: "Utalentowany debiutant", cost: 0.5, talent: 0.35, d: "Świeże spojrzenie, niska cena, ale duży obszar ryzyka." },
+  { id: "weteran", name: "Doświadczony weteran", cost: 5, talent: 0.7, d: "Sprawdzony w gatunku, stabilna jakość." },
+  { id: "gwiazdor", name: "Gwiazdor reżyserii", cost: 14, talent: 0.95, d: "Laureat festiwali. Drogo, ale sukcesy wisiorki." },
+];
+const CASTS = [
+  { id: "statysci", name: "Nieznani aktorzy", cost: 0.3, star: 0.25, d: "Tanie — i czasem to odkrycie dekady." },
+  { id: "solidni", name: "Solidni zawodowcy", cost: 2.5, star: 0.55, d: "Bezpieczny wybór, dobra gra." },
+  { id: "gwiazdy", name: "Gwiazdy ekranu", cost: 9, star: 0.9, d: "Rozpoznawalność i przyciąganie widowni." },
+];
+const WINDOWS = [
+  { id: "lato", name: "Lato (blockbuster)", mult: 1.1, d: "Duże premiery, mocna konkurencja." },
+  { id: "jesien", name: "Jesień (festiwalowa)", mult: 1.0, d: "Sezon festiwalowy — dobre dla dramatów." },
+  { id: "swieta", name: "Święta i Sylwester", mult: 1.25, d: "Rodzina idzie do kina — najlepiej dla familijnych." },
+  { id: "poczatek", name: "Początek roku (strefa ciszy)", mult: 0.85, d: "Mało konkurencji, ale i mało widowni." },
+];
+const DIST = [
+  { id: "kino", name: "Premiera kinowa", e: "🎟️", d: "Duże ryzyko, duży zysk. Udział dystrybutora ok. 45% zapisów." },
+  { id: "stream", name: "Sprzedaż platformie", e: "📺", d: "Gwarantowana opłata od platformy VOD — bez ryzyka box office." },
+  { id: "hybryda", name: "Hybryda (kino + VOD)", e: "🔀", d: "Mniejsza opłata od platformy plus część zapisów kinowych." },
+];
+const T1 = ["Ostatni", "Cichy", "Zaginiony", "Drugi", "Nocny", "Zimowy", "Złoty", "Odległy", "Jasny", "Wieczorny"];
+const T2 = ["ekspres", "granica", "dom", "pociąg", "las", "sygnał", "horyzont", "Most", "sen", "port"];
+const EVENTS = [
+  { t: "🎤 Viralowy fragment z planu trafia do sieci — darmowy marketing!", mk: 6 },
+  { t: "🌧️ Ulewa wstrzymuje zdjęcia — produkcja się wydłuża.", weeks: 1, money: -0.2 },
+  { t: "📼 Awaria kamer — koszt naprawy.", money: -0.6 },
+  { t: "🏛️ Dotacja PISF w ramach produkcji fabularnej!", money: 1.5 },
+  { t: "🎭 Aktor głównej roli bierze urlop — przesunięcie harmonogramu.", weeks: 1 },
+  { t: "🔥 Plany zapalają się pomysłami — sceny wychodzą lepiej (bonus do jakości).", qual: 3 },
+  { t: "📉 Rosną koszty wynajmu sprzętu.", money: -0.4 },
+  { t: "🎬 Ambitna scena inscenizacyjna pochłania dodatkowy tydzień.", weeks: 1, qual: 2 },
+];
+
+const TABS = [
+  { id: "studio", n: "🎬 Studio" },
+  { id: "quiz", n: "🧠 Quiz" },
+  { id: "ciekawostki", n: "💡 Ciekawostki" },
+  { id: "rynek", n: "📺 Streaming i rynek" },
+  { id: "edukacja", n: "📚 Edukacja i źródła" },
+  { id: "opcje", n: "⚙️ Opcje" },
+];
+
+/* ---------------- POMOCNICZE ---------------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmtM = (m) => (Math.round(m * 10) / 10).toLocaleString("pl-PL") + " mln zł";
+const rnd = (a, b) => a + Math.random() * (b - a);
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function load(key, fb) { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
+function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+
+/* ---------------- STAN ---------------- */
+const S = {
+  money: load("kt_money", 50),
+  rep: load("kt_rep", 50),
+  week: load("kt_week", 1),
+  awards: load("kt_awards", 0),
+  projects: load("kt_projects", []),
+  library: load("kt_library", []),
+  theme: load("kt_theme", "dark"),
+  sfxOn: load("kt_sfx", true),
+  tab: "studio",
+};
+let nextId = load("kt_nextid", 1);
+let form = null;
+let toasts = [];
+
+function persist() {
+  save("kt_money", S.money); save("kt_rep", S.rep); save("kt_week", S.week);
+  save("kt_awards", S.awards); save("kt_projects", S.projects); save("kt_library", S.library);
+  save("kt_theme", S.theme); save("kt_sfx", S.sfxOn); save("kt_nextid", nextId);
+}
+function applyTheme() {
+  document.getElementById("app").setAttribute("data-theme", S.theme);
+  document.documentElement.style.colorScheme = S.theme;
+}
+
+/* ---------------- AUDIO ---------------- */
+let actx = null, musicTimer = null, musicOn = false;
+function ctx() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, gain, delay) {
+  const c = ctx(); if (!c) return;
+  delay = delay || 0;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  const t0 = c.currentTime + delay;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sfx(kind) {
+  if (!S.sfxOn) return;
+  if (!ctx()) return;
+  if (kind === "click") tone(520, 0.08, "triangle", 0.12);
+  else if (kind === "pop") tone(760, 0.1, "sine", 0.12);
+  else if (kind === "cash") { tone(660, 0.12, "sine", 0.15); tone(880, 0.14, "sine", 0.15, 0.09); tone(1100, 0.18, "sine", 0.13, 0.18); }
+  else if (kind === "award") { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.3, "triangle", 0.14, i * 0.12); }); }
+  else if (kind === "release") { [392, 523, 659].forEach(function (f, i) { tone(f, 0.35, "sine", 0.14, i * 0.1); }); }
+  else if (kind === "error") tone(180, 0.25, "sawtooth", 0.1);
+}
+function musicStep() {
+  const c = ctx(); if (!c || !musicOn) return;
+  const chords = [[220, 277.2, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]];
+  const pick = chords[Math.floor(Math.random() * chords.length)];
+  pick.forEach(function (f, i) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = "sine"; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.004);
+    const t0 = c.currentTime + i * 0.05;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.6);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 3.8);
+  });
+  const scale = [440, 494, 523, 587, 659, 784];
+  for (let i = 0; i < 3; i++) {
+    const f = scale[Math.floor(Math.random() * scale.length)];
+    setTimeout(function () { if (musicOn) tone(f, 0.5, "triangle", 0.03); }, 300 + i * 900 + Math.random() * 400);
+  }
+}
+function toggleMusic() {
+  if (!ctx()) return;
+  musicOn = !musicOn;
+  if (musicOn) { musicStep(); musicTimer = setInterval(musicStep, 4000); }
+  else { clearInterval(musicTimer); musicTimer = null; }
+  renderMain();
+}
+
+/* ---------------- TOASTY ---------------- */
+function toast(msg, bad) {
+  const id = "t" + Date.now() + Math.random();
+  toasts.push({ id: id, msg: msg, bad: bad });
+  renderToasts();
+  setTimeout(function () { toasts = toasts.filter(function (t) { return t.id !== id; }); renderToasts(); }, 4200);
+}
+function renderToasts() {
+  document.getElementById("toasts").innerHTML = toasts.map(function (t) {
+    return '<div class="kcard" style="padding:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);border-color:' + (t.bad ? "var(--bad)" : "var(--line)") + '">' + esc(t.msg) + "</div>";
+  }).join("");
+}
+
+/* ---------------- SYMULACJA ---------------- */
+function simulate(p) {
+  const g = GENRES.find(function (x) { return x.id === p.genre; });
+  const d = DIRECTORS.find(function (x) { return x.id === p.dir; });
+  const c = CASTS.find(function (x) { return x.id === p.cast; });
+  const fit = p.budget >= g.rec * 0.8 ? clamp(10 * (p.budget / Math.max(g.rec, 1) - 0.6), 0, 12) : -8;
+  const extraQual = p.log.filter(function (l) { return l.indexOf("pomysłami") >= 0 || l.indexOf("inscenizacyjna") >= 0; }).length * 2;
+  const critic = clamp(Math.round(38 + d.talent * 30 + fit * 0.6 + g.crit + extraQual + rnd(-8, 8) + (p.type === "serial" ? -3 : 0)), 3, 99);
+  const audience = clamp(Math.round(40 + c.star * 28 + fit * 0.8 + g.aud + extraQual + rnd(-9, 9) + p.marketing * 0.25), 3, 99);
+  const w = WINDOWS.find(function (x) { return x.id === p.win; });
+  const cost = p.budget + p.marketing + d.cost + c.cost;
+  const q = (critic + audience) / 2;
+  let income = 0;
+  if (p.dist === "kino") {
+    const box = Math.pow(q / 10, 2.1) * (p.marketing * 0.55 + 1.5) * w.mult * rnd(0.65, 1.45);
+    income = box * 0.45;
+  } else if (p.dist === "stream") {
+    income = cost * (0.72 + q / 260 + S.rep / 900) * (p.type === "serial" ? 1.15 : 1);
+  } else {
+    const box = Math.pow(q / 10, 2.1) * (p.marketing * 0.35 + 1) * w.mult * rnd(0.6, 1.3);
+    income = cost * 0.4 + box * 0.3;
+  }
+  income = Math.round(income * 10) / 10;
+  const aw = [];
+  if (critic >= 92) aw.push("🏆 Oscar (nominacja i wygrana w symulacji)");
+  else if (critic >= 86) aw.push("🥇 Nominacja do Oscarów");
+  if (audience >= 90) aw.push("💛 Hit widowni (status blokbustera)");
+  if (critic >= 80 && p.type === "film") aw.push("🦁 Złote Lwy — Festiwal w Gdyni (symulacja)");
+  if (critic >= 84) aw.push("⭐ Orły — Polskie Nagrody Filmowe (symulacja)");
+  if (p.type === "serial" && audience >= 88) aw.push("📺 Kandydat do Emmy (symulacja)");
+  return { title: p.title, critic: critic, audience: audience, income: income, cost: cost, awards: aw, dist: p.dist, genre: p.genre, type: p.type, profit: Math.round((income - cost) * 10) / 10 };
+}
+
+/* ---------------- AKCJE GRY ---------------- */
+function openForm() {
+  form = { type: "film", genre: "dramat", dir: "debiutant", cast: "solidni", budget: 12, marketing: 6, win: "jesien", dist: "kino" };
+  sfx("pop");
+  renderForm();
+}
+function formTotal() {
+  return form.budget + form.marketing + DIRECTORS.find(function (d) { return d.id === form.dir; }).cost + CASTS.find(function (c) { return c.id === form.cast; }).cost;
+}
+function startProject() {
+  const total = formTotal();
+  if (total > S.money) { sfx("error"); toast("Za mało środków na ten projekt! Zmniejsz budżet, marketing lub obsadę.", true); return; }
+  const g = GENRES.find(function (x) { return x.id === form.genre; });
+  const weeks = form.type === "film"
+    ? clamp(Math.round(4 + form.budget / 8 + g.rec / 10), 4, 14)
+    : clamp(Math.round(5 + form.budget / 6 + g.rec / 12), 5, 16);
+  const title = T1[Math.floor(Math.random() * T1.length)] + " " + T2[Math.floor(Math.random() * T2.length)];
+  const p = {
+    id: nextId++, title: title, type: form.type, genre: form.genre, dir: form.dir, cast: form.cast,
+    budget: form.budget, marketing: form.marketing, weeksTotal: weeks, weeksLeft: weeks, win: form.win, dist: form.dist, log: [],
+  };
+  S.money -= total;
+  S.projects.push(p);
+  form = null;
+  persist();
+  closeModal();
+  sfx("release");
+  toast("🎬 „" + title + "” — zdjęcia ruszyły! Produkcja potrwa " + weeks + " tyg.");
+  render();
+}
+function advanceWeek() {
+  sfx("click");
+  const done = [];
+  S.projects = S.projects.filter(function (p) {
+    const q = Object.assign({}, p, { weeksLeft: p.weeksLeft - 1, log: p.log.slice() });
+    if (q.weeksLeft > 0 && Math.random() < 0.22) {
+      const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+      if (ev.money) S.money += ev.money;
+      if (ev.mk) q.marketing += ev.mk;
+      if (ev.weeks) { q.weeksLeft += ev.weeks; q.weeksTotal += ev.weeks; }
+      q.log.push(ev.t);
+      toast(ev.t, !!ev.money && ev.money < 0);
+    }
+    if (q.weeksLeft <= 0) { done.push(q); return false; }
+    return true;
+  });
+  S.week += 1;
+  if (done.length) {
+    done.forEach(function (p) {
+      const r = simulate(p);
+      S.library.unshift(Object.assign({ id: p.id }, r));
+      S.rep = clamp(S.rep + Math.round((r.audience - 55) / 8), 0, 100);
+      if (r.awards.length) { S.awards += r.awards.length; setTimeout(function () { sfx("award"); }, 500); } else sfx("cash");
+      openRelease(r);
+    });
+  }
+  persist();
+  render();
+}
+function resetGame() {
+  S.money = 50; S.rep = 50; S.week = 1; S.awards = 0; S.projects = []; S.library = []; nextId = 1;
+  persist(); sfx("click"); render();
+  toast("Gra zresetowana. Powodzenia, Szefie Studia!");
+}
+
+/* ---------------- MODALE ---------------- */
+function closeModal() { document.getElementById("modal").innerHTML = ""; }
+function openModal(html) {
+  document.getElementById("modal").innerHTML =
+    '<div class="kmodal-bg"><div class="kmodal kscroll kpop">' + html + "</div></div>";
+}
+function openRelease(r) {
+  const g = GENRES.find(function (x) { return x.id === r.genre; });
+  const d = DIST.find(function (x) { return x.id === r.dist; });
+  const cCol = function (v) { return v >= 70 ? "var(--good)" : v >= 40 ? "var(--acc)" : "var(--bad)"; };
+  const sCol = function (v) { return v >= 0 ? "var(--good)" : "var(--bad)"; };
+  openModal(
+    '<div style="text-align:center;margin-bottom:12px">' +
+      '<div style="font-size:36px;margin-bottom:4px">' + (r.profit >= 0 ? "🎉" : "😬") + "</div>" +
+      '<h3 style="font-weight:800;font-size:20px;margin:0">Premiera: „' + esc(r.title) + "”</h3>" +
+      '<p style="font-size:13px;color:var(--tx2);margin:4px 0 0">' + (r.type === "film" ? "Film" : "Serial") + " · " + (g ? g.name : "") + " · " + (d ? d.name : "") + "</p>" +
+    "</div>" +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">' +
+      '<div class="kcard" style="padding:12px;text-align:center;background:var(--card2)"><div style="font-size:24px;font-weight:800;color:' + cCol(r.critic) + '">' + r.critic + "%</div><div style='font-size:12px;color:var(--tx2)'>Ocena krytyków</div></div>" +
+      '<div class="kcard" style="padding:12px;text-align:center;background:var(--card2)"><div style="font-size:24px;font-weight:800;color:' + cCol(r.audience) + '">' + r.audience + "%</div><div style='font-size:12px;color:var(--tx2)'>Ocena widowni</div></div>" +
+    "</div>" +
+    '<div class="kcard" style="padding:12px;margin-bottom:12px;background:var(--card2);font-size:14px">' +
+      '<div style="display:flex;justify-content:space-between"><span>Wpływy</span><b style="color:var(--good)">' + fmtM(r.income) + "</b></div>" +
+      '<div style="display:flex;justify-content:space-between"><span>Koszty</span><b style="color:var(--bad)">' + fmtM(r.cost) + "</b></div>" +
+      '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><b>Bilans</b><b style="color:' + sCol(r.profit) + '">' + (r.profit >= 0 ? "+" : "") + fmtM(r.profit) + "</b></div>" +
+    "</div>" +
+    (r.awards.length ? '<div style="margin-bottom:12px">' + r.awards.map(function (a) { return '<span class="kbadge" style="margin:0 4px 4px 0">' + esc(a) + "</span>"; }).join("") +
+      '<p style="font-size:12px;color:var(--tx2);margin-top:6px">W rzeczywistości nagrody przyznają m.in. <a class="klink" href="https://festiwalgdynia.pl/" target="_blank" rel="noopener">Gdynia (Złote Lwy)</a>, <a class="klink" href="https://www.oscars.org/" target="_blank" rel="noopener">AMPAS (Oscary)</a> i <a class="klink" href="https://www.emmys.com/" target="_blank" rel="noopener">Emmy</a>.</p></div>' : "") +
+    '<p style="font-size:12px;color:var(--tx2);margin-bottom:12px">Ciekawostka: krytycy i widownia często się różnią — sprawdź jak to wygląda naprawdę na <a class="klink" href="https://www.rottentomatoes.com/" target="_blank" rel="noopener">Rotten Tomatoes</a> i <a class="klink" href="https://www.filmweb.pl/" target="_blank" rel="noopener">Filmwebie</a>.</p>' +
+    '<button class="kbtn kbtn-p" style="width:100%" data-action="close-modal-btn">Lecimy z następnym projektem!</button>'
+  );
+}
+function renderForm() {
+  if (!form) return;
+  const g = GENRES.find(function (x) { return x.id === form.genre; });
+  const total = formTotal();
+  const sel = function (on) { return on ? 'style="background:var(--card2);outline:2px solid var(--acc)"' : ""; };
+  openModal(
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
+      '<h3 style="font-weight:700;font-size:18px;margin:0">🎬 Nowy projekt</h3>' +
+      '<button class="kbtn kbtn-ghost" data-action="close-modal-btn">✕</button></div>' +
+    '<div style="display:flex;gap:8px;margin-bottom:12px">' +
+      ["film", "serial"].map(function (t) { return '<button class="kpill" style="flex:1' + (form.type === t ? ";background:var(--acc);color:#141414;border-color:transparent" : "") + '" data-action="form-type" data-v="' + t + '">' + (t === "film" ? "🎥 Film" : "📺 Serial") + "</button>"; }).join("") +
+    "</div>" +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
+      GENRES.map(function (x) { return '<button class="kpill' + (form.genre === x.id ? " on" : "") + '" data-action="form-genre" data-v="' + x.id + '">' + x.e + " " + x.name + "</button>"; }).join("") +
+    "</div>" +
+    '<p style="font-size:12px;color:var(--tx2);margin:0 0 12px">Rekomendowany budżet dla gatunku: <b style="color:var(--tx)">' + fmtM(g.rec) + "</b>. Za mały budżet obniży jakość, przesadny nie da zwrotu.</p>" +
+    '<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px"><span style="color:var(--tx2)">Budżet produkcji</span><b><span id="budget-val">' + fmtM(form.budget) + "</span></b></div>" +
+      '<input type="range" id="form-budget" min="2" max="60" step="1" value="' + form.budget + '"></div>' +
+    '<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px"><span style="color:var(--tx2)">Marketing i promocja</span><b><span id="mk-val">' + fmtM(form.marketing) + "</span></b></div>" +
+      '<input type="range" id="form-marketing" min="1" max="30" step="1" value="' + form.marketing + '"></div>' +
+    '<div style="display:grid;gap:8px;margin:12px 0">' +
+      DIRECTORS.map(function (d) { return '<button class="kcard" ' + sel(form.dir === d.id) + ' data-action="form-dir" data-v="' + d.id + '" style="padding:12px;text-align:left;cursor:pointer;color:inherit;font-family:inherit"><div style="display:flex;justify-content:space-between"><b>' + d.name + '</b><span class="kbadge">' + fmtM(d.cost) + '</span></div><p style="font-size:12px;color:var(--tx2);margin:4px 0 0">' + d.d + "</p></button>"; }).join("") +
+    "</div>" +
+    '<div style="display:grid;gap:8px;margin-bottom:12px">' +
+      CASTS.map(function (c) { return '<button class="kcard" ' + sel(form.cast === c.id) + ' data-action="form-cast" data-v="' + c.id + '" style="padding:12px;text-align:left;cursor:pointer;color:inherit;font-family:inherit"><div style="display:flex;justify-content:space-between"><b>' + c.name + '</b><span class="kbadge">' + fmtM(c.cost) + '</span></div><p style="font-size:12px;color:var(--tx2);margin:4px 0 0">' + c.d + "</p></button>"; }).join("") +
+    "</div>" +
+    '<p style="font-size:14px;font-weight:600;color:var(--tx2);margin:0 0 4px">Sezon premiery (kino):</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">' +
+      WINDOWS.map(function (w) { return '<button class="kpill' + (form.win === w.id ? " on" : "") + '" data-action="form-win" data-v="' + w.id + '">' + w.name + "</button>"; }).join("") +
+    "</div>" +
+    '<p style="font-size:14px;font-weight:600;color:var(--tx2);margin:0 0 4px">Dystrybucja:</p>' +
+    '<div style="display:grid;gap:8px;margin-bottom:12px">' +
+      DIST.map(function (d) { return '<button class="kcard" ' + sel(form.dist === d.id) + ' data-action="form-dist" data-v="' + d.id + '" style="padding:12px;text-align:left;cursor:pointer;color:inherit;font-family:inherit"><b>' + d.e + " " + d.name + '</b><p style="font-size:12px;color:var(--tx2);margin:4px 0 0">' + d.d + "</p></button>"; }).join("") +
+    "</div>" +
+    '<div class="kcard" style="padding:12px;margin-bottom:12px;background:var(--card2);font-size:14px">' +
+      '<div style="display:flex;justify-content:space-between"><span>Łączny koszt projektu</span><b id="total-val" style="color:' + (total > S.money ? "var(--bad)" : "var(--good)") + '">' + fmtM(total) + "</b></div>" +
+      '<div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--tx2)"><span>Pozostanie w kasie</span><b id="rest-val">' + fmtM(Math.max(S.money - total, 0)) + "</b></div>" +
+    "</div>" +
+    '<button class="kbtn kbtn-p" style="width:100%" data-action="start-project">🚀 Ruszam z produkcją!</button>'
+  );
+  document.getElementById("form-budget").addEventListener("input", function (e) { form.budget = Number(e.target.value); updateFormNumbers(); });
+  document.getElementById("form-marketing").addEventListener("input", function (e) { form.marketing = Number(e.target.value); updateFormNumbers(); });
+}
+function updateFormNumbers() {
+  const total = formTotal();
+  document.getElementById("budget-val").textContent = fmtM(form.budget);
+  document.getElementById("mk-val").textContent = fmtM(form.marketing);
+  document.getElementById("total-val").textContent = fmtM(total);
+  document.getElementById("total-val").style.color = total > S.money ? "var(--bad)" : "var(--good)";
+  document.getElementById("rest-val").textContent = fmtM(Math.max(S.money - total, 0));
+}
+
+/* ---------------- QUIZ ---------------- */
+const quiz = { questions: [], i: 0, picked: null, score: 0, done: false };
+function startQuiz() {
+  quiz.questions = QUIZ.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 8);
+  quiz.i = 0; quiz.picked = null; quiz.score = 0; quiz.done = false;
+}
+function quizRank() {
+  return quiz.score >= 7 ? "🏆 Prezes studia!" : quiz.score >= 5 ? "⭐ Pracownik roku" : quiz.score >= 3 ? "🎬 Stażysta z szansą" : "🎟️ Widz kinowy";
+}
+
+/* ---------------- RENDER ---------------- */
+function statCard(icon, label, value, tone) {
+  return '<div class="kcard" style="padding:8px 12px;display:flex;align-items:center;gap:8px;min-width:120px">' +
+    '<span style="font-size:20px">' + icon + "</span><div>" +
+    '<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2)">' + label + "</div>" +
+    '<div style="font-size:14px;font-weight:700;color:' + (tone || "inherit") + '">' + value + "</div></div></div>";
+}
+function renderStats() {
+  document.getElementById("stats").innerHTML =
+    statCard("💰", "Kasa", fmtM(S.money), S.money < 5 ? "var(--bad)" : null) +
+    statCard("⭐", "Reputacja", S.rep + "/100") +
+    statCard("📅", "Tydzień " + S.week, "Rok " + Math.ceil(S.week / 52)) +
+    statCard("🏆", "Nagrody", String(S.awards));
+}
+function renderNav() {
+  document.getElementById("nav").innerHTML = TABS.map(function (t) {
+    return '<button class="kpill' + (S.tab === t.id ? " on" : "") + '" data-action="tab" data-v="' + t.id + '">' + t.n + "</button>";
+  }).join("");
+}
+function renderStudio() {
+  let html = '<div class="kfade" style="display:flex;flex-direction:column;gap:16px">';
+  html += '<div class="kcard" style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">' +
+    '<div><h2 style="font-weight:700;font-size:18px;margin:0">Twoje studio producenckie</h2>' +
+    '<p style="font-size:14px;color:var(--tx2);margin:4px 0 0">Planuj budżety, dobieraj reżyserów i obsadę, wybieraj dystrybucję (kino / VOD) i sezon premiery. Każdy tydzień to nowe wydarzenia na planie.</p></div>' +
+    '<button class="kbtn kbtn-p" data-action="new-project">＋ Nowy projekt</button></div>';
+
+  if (S.projects.length === 0 && S.library.length === 0) {
+    html += '<div class="kcard" style="padding:24px;text-align:center"><p style="font-size:36px;margin:0 0 8px">🎥</p>' +
+      '<p style="font-weight:600;margin:0 0 4px">Startujesz z ' + fmtM(S.money) + " w kasie</p>" +
+      '<p style="font-size:14px;color:var(--tx2);margin:0">W realnym świecie wsparcie daje m.in. PISF (nabór ciągły wniosków) i 30% cash rebate — w grze trafiają do Ciebie jako losowe wydarzenia. <a class="klink" href="https://pisf.pl/" target="_blank" rel="noopener">Sprawdź PISF →</a></p></div>';
+  }
+
+  S.projects.forEach(function (p) {
+    const g = GENRES.find(function (x) { return x.id === p.genre; });
+    const d = DIST.find(function (x) { return x.id === p.dist; });
+    const w = WINDOWS.find(function (x) { return x.id === p.win; });
+    const pct = Math.round(((p.weeksTotal - p.weeksLeft) / p.weeksTotal) * 100);
+    html += '<div class="kcard" style="padding:16px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+      '<div><b>„' + esc(p.title) + '”</b> <span class="kbadge" style="margin-left:6px">' + (p.type === "film" ? "Film" : "Serial") + " · " + g.e + " " + g.name + "</span></div>" +
+      '<span class="kbadge">📆 ' + p.weeksLeft + " tyg. do premiery</span></div>" +
+      '<div class="kbar" style="margin-bottom:8px"><div style="width:' + pct + '%"></div></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px">' +
+        '<span class="kbadge">Budżet ' + fmtM(p.budget) + '</span><span class="kbadge">Marketing ' + fmtM(p.marketing) + "</span>" +
+        '<span class="kbadge">' + d.e + " " + d.name + '</span><span class="kbadge">' + w.name + "</span></div>" +
+      (p.log.length ? '<ul style="margin:8px 0 0;padding-left:20px;font-size:12px;color:var(--tx2)">' + p.log.slice(-4).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" : "") +
+      "</div>";
+  });
+
+  if (S.library.length) {
+    html += '<div class="kcard" style="padding:16px"><h3 style="font-weight:700;margin:0 0 12px">🎞️ Filmografia studia</h3><div style="display:flex;flex-direction:column;gap:8px">';
+    S.library.slice(0, 12).forEach(function (r) {
+      const g = GENRES.find(function (x) { return x.id === r.genre; });
+      html += '<div class="kcard" style="padding:12px;background:var(--card2)"><b>„' + esc(r.title) + '”</b> <span style="font-size:12px;color:var(--tx2)">· ' + r.type + ", " + (g ? g.name : "") + "</span>" +
+        '<div style="font-size:12px;margin-top:4px;color:var(--tx2)">Krytycy ' + r.critic + "/100 · Widownia " + r.audience + "/100 · " + (r.profit >= 0 ? "Zysk" : "Strata") + ': <b style="color:' + (r.profit >= 0 ? "var(--good)" : "var(--bad)") + '">' + fmtM(Math.abs(r.profit)) + "</b></div>" +
+        r.awards.map(function (a) { return '<span class="kbadge" style="margin:4px 4px 0 0">' + esc(a) + "</span>"; }).join("") + "</div>";
+    });
+    html += "</div></div>";
+  }
+
+  html += '<div style="display:flex;justify-content:center"><button class="kbtn kbtn-s" style="padding:10px 32px" data-action="next-week">▶️ Następny tydzień</button></div></div>';
+  return html;
+}
+function renderQuiz() {
+  const cats = Array.from(new Set(QUIZ.map(function (x) { return x.cat; })));
+  if (quiz.done) {
+    return '<div class="kfade kcard" style="padding:24px;max-width:576px;margin:0 auto;text-align:center">' +
+      '<div style="font-size:48px;margin-bottom:8px">' + (quiz.score >= 7 ? "🏆" : quiz.score >= 5 ? "⭐" : "🎬") + "</div>" +
+      '<h2 style="font-weight:800;font-size:24px;margin:0 0 4px">Wynik: ' + quiz.score + "/" + quiz.questions.length + "</h2>" +
+      '<p style="font-weight:600;margin:0 0 16px">' + quizRank() + "</p>" +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">' +
+      '<button class="kbtn kbtn-p" data-action="quiz-restart">🔁 Zagraj ponownie</button>' +
+      '<a class="kbtn" href="https://www.filmweb.pl/" target="_blank" rel="noopener">Pogłębiaj wiedzę na Filmwebie →</a></div></div>';
+  }
+  const q = quiz.questions[quiz.i];
+  let html = '<div class="kfade" style="max-width:576px;margin:0 auto;display:flex;flex-direction:column;gap:12px">' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">' + cats.map(function (c) { return '<span class="kbadge">' + c + "</span>"; }).join("") + "</div>" +
+    '<div class="kcard" style="padding:20px">' +
+    '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:12px;color:var(--tx2)"><span class="kbadge">' + q.cat + "</span><span>Pytanie " + (quiz.i + 1) + "/" + quiz.questions.length + " · Punkty: <b style=\"color:var(--tx)\">" + quiz.score + "</b></span></div>" +
+    '<h3 style="font-weight:700;font-size:18px;margin:0 0 16px">' + esc(q.q) + "</h3>" +
+    '<div style="display:flex;flex-direction:column;gap:8px">';
+  q.a.forEach(function (ans, idx) {
+    const isC = idx === q.c;
+    let style = "";
+    if (quiz.picked !== null) {
+      if (isC) style = "border-color:var(--good);background:color-mix(in srgb, var(--good) 18%, var(--card2))";
+      else if (quiz.picked === idx) style = "border-color:var(--bad);background:color-mix(in srgb, var(--bad) 18%, var(--card2))";
+      else style = "opacity:.55";
+    }
+    html += '<button class="kbtn" style="text-align:left;' + style + '" data-action="quiz-pick" data-v="' + idx + '">' + esc(ans) + "</button>";
+  });
+  html += "</div>";
+  if (quiz.picked !== null) {
+    html += '<div class="kfade" style="margin-top:16px"><div class="kcard" style="padding:12px;margin-bottom:12px;background:var(--card2)">' +
+      '<p style="font-size:14px;margin:0 0 8px">' + esc(q.e) + "</p>" +
+      '<a class="klink" style="font-size:12px" href="' + q.url + '" target="_blank" rel="noopener">Sprawdź źródło: ' + q.src + " →</a></div>" +
+      '<button class="kbtn kbtn-p" style="width:100%" data-action="quiz-next">' + (quiz.i + 1 >= quiz.questions.length ? "Zobacz wynik 🏁" : "Następne pytanie →") + "</button></div>";
+  }
+  html += "</div></div>";
+  return html;
+}
+function renderTrivia() {
+  return '<div class="kfade" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">' +
+    TRIVIA.map(function (t) { return '<div class="kcard" style="padding:16px"><div style="font-size:24px;margin-bottom:4px">' + t.e + "</div>" +
+      '<h3 style="font-weight:700;margin:0 0 4px">' + esc(t.t) + "</h3>" +
+      '<p style="font-size:14px;margin:0 0 8px;color:var(--tx2)">' + esc(t.d) + "</p>" +
+      '<a class="klink" style="font-size:12px" href="' + t.url + '" target="_blank" rel="noopener">Źródło: ' + t.s + " →</a></div>"; }).join("") +
+    "</div>";
+}
+function renderMarket() {
+  let html = '<div class="kfade" style="display:flex;flex-direction:column;gap:16px">';
+  html += '<div class="kcard" style="padding:16px"><h2 style="font-weight:700;font-size:18px;margin:0 0 4px">📺 Platformy streamingowe w Polsce</h2>' +
+    '<p style="font-size:14px;color:var(--tx2);margin:0 0 12px">Ceny są orientacyjne i często się zmieniają — zawsze weryfikuj na oficjalnej stronie serwisu.</p>' +
+    '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">' +
+    PLATFORMS.map(function (p) { return '<div class="kcard" style="padding:12px;display:flex;gap:12px;background:var(--card2)"><span style="font-size:24px">' + p.emoji + "</span>" +
+      '<div style="flex:1"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>' + p.name + '</b><span class="kbadge">' + p.price + "</span></div>" +
+      '<p style="font-size:12px;color:var(--tx2);margin:4px 0">' + esc(p.note) + "</p>" +
+      '<a class="klink" style="font-size:12px" href="' + p.url + '" target="_blank" rel="noopener">Oficjalna strona →</a></div></div>'; }).join("") +
+    "</div></div>";
+  html += '<div class="kcard" style="padding:16px"><h3 style="font-weight:700;margin:0 0 8px">📈 Jak działa rynek — w pigułce</h3>' +
+    '<ul style="font-size:14px;padding-left:20px;margin:0;color:var(--tx2);line-height:1.7">' +
+    "<li><b style=\"color:var(--tx)\">Kino:</b> dystrybutor zwykle zatrzymuje ok. 40–50% zapisów kinowych — reszta idzie do kin.</li>" +
+    "<li><b style=\"color:var(--tx)\">VOD (SVOD):</b> platforma płaci licencję lub zamawia produkcję (model „original”).</li>" +
+    "<li><b style=\"color:var(--tx)\">Windowing:</b> kino → VOD płatny → subskrypcja → TV. Okna skracają się od czasu pandemii.</li>" +
+    "<li><b style=\"color:var(--tx)\">Dofinansowania:</b> PISF (nabory ciągłe), 30% cash rebate, fundusze regionalne i Creative Europe MEDIA.</li></ul>" +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">' +
+    '<a class="kbtn" href="https://www.boxofficemojo.com/" target="_blank" rel="noopener">Box Office Mojo →</a>' +
+    '<a class="kbtn" href="https://top10.netflix.com/pl" target="_blank" rel="noopener">Netflix Top 10 →</a>' +
+    '<a class="kbtn" href="https://www.filmweb.pl/premiere" target="_blank" rel="noopener">Premiery — Filmweb →</a></div></div>';
+  html += "</div>";
+  return html;
+}
+function renderEdu() {
+  let html = '<div class="kfade" style="display:flex;flex-direction:column;gap:16px">';
+  html += '<div class="kcard" style="padding:16px"><h2 style="font-weight:700;font-size:18px;margin:0 0 4px">📚 Oficjalne źródła wiedzy</h2>' +
+    '<p style="font-size:14px;color:var(--tx2);margin:0">Linki prowadzą do stron ministerstw, instytutów, funduszy, związków, festiwali i akademii. Materiały są w większości darmowe.</p></div>';
+  EDU_GROUPS.forEach(function (grp) {
+    html += '<div class="kcard" style="padding:16px"><h3 style="font-weight:700;margin:0 0 8px">' + grp.t + "</h3>" +
+      '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">' +
+      grp.items.map(function (it) { return '<a class="kcard" style="padding:12px;display:block;background:var(--card2)" href="' + it.u + '" target="_blank" rel="noopener">' +
+        '<b style="font-size:14px">' + it.n + '</b><p style="font-size:12px;color:var(--tx2);margin:4px 0 0">' + it.d + "</p></a>"; }).join("") +
+      "</div></div>";
+  });
+  html += "</div>";
+  return html;
+}
+function renderOptions() {
+  const tg = function (icon, label, on, action) {
+    return '<button class="kbtn" style="display:flex;align-items:center;gap:8px;justify-content:space-between;width:100%' + (on ? ";border-color:var(--acc)" : "") + '" data-action="' + action + '">' +
+    "<span>" + icon + " " + label + '</span><span class="kbadge" style="' + (on ? "background:var(--acc);color:#141414" : "") + '">' + (on ? "WŁ." : "WYŁ.") + "</span></button>";
+  };
+  return '<div class="kfade" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">' +
+    '<div class="kcard" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h3 style="font-weight:700;margin:0">⚙️ Ustawienia</h3>' +
+    tg("🌙", "Tryb ciemny", S.theme === "dark", "toggle-theme") +
+    tg("🎵", "Muzyka w tle", musicOn, "toggle-music") +
+    tg("🔊", "Efekty dźwiękowe", S.sfxOn, "toggle-sfx") +
+    '<button class="kbtn" style="color:var(--bad)" data-action="reset-game">🔄 Zrestartuj grę</button>' +
+    '<p style="font-size:12px;color:var(--tx2);margin:0">Postęp gry i ustawienia zapisują się automatycznie w tej przeglądarce.</p></div>' +
+    '<div class="kcard" style="padding:16px"><h3 style="font-weight:700;margin:0 0 8px">✍️ Autor</h3>' +
+    '<p style="font-size:14px;margin:0 0 4px"><b>Damian Kita</b></p>' +
+    '<p style="font-size:14px;color:var(--tx2);margin:0 0 12px">Pomysł, projekt i realizacja gry o branży filmowej i serialowej.</p>' +
+    '<a class="kbtn kbtn-s" style="display:inline-block" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">🔗 linktr.ee/kitadamian</a>' +
+    '<h3 style="font-weight:700;margin:20px 0 8px">ℹ️ O grze</h3>' +
+    '<p style="font-size:12px;color:var(--tx2);margin:0">Gra ma charakter rozrywkowy, informacyjny i edukacyjny. Symulacja jest uproszczona, a fakty i linki prowadzą do oficjalnych źródeł (PISF, ministerstwa, festiwale, akademie filmowe, portale branżowe). Ceny platform i dane rynkowe zmieniają się — zawsze sprawdzaj aktualne strony serwisów.</p></div>' +
+    "</div>";
+}
+function renderMain() {
+  const main = document.getElementById("main");
+  if (S.tab === "studio") main.innerHTML = renderStudio();
+  else if (S.tab === "quiz") main.innerHTML = renderQuiz();
+  else if (S.tab === "ciekawostki") main.innerHTML = renderTrivia();
+  else if (S.tab === "rynek") main.innerHTML = renderMarket();
+  else if (S.tab === "edukacja") main.innerHTML = renderEdu();
+  else main.innerHTML = renderOptions();
+}
+function render() {
+  renderNav();
+  renderStats();
+  renderMain();
+}
+
+/* ---------------- ZDARZENIA ---------------- */
+document.addEventListener("click", function (e) {
+  if (e.target.classList && e.target.classList.contains("kmodal-bg")) { closeModal(); return; }
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  const a = el.getAttribute("data-action");
+  const v = el.getAttribute("data-v");
+  if (a === "tab") { S.tab = v; sfx("pop"); render(); }
+  else if (a === "close-modal") { closeModal(); }
+  else if (a === "close-modal-btn") { sfx("pop"); closeModal(); }
+  else if (a === "new-project") { openForm(); }
+  else if (a === "start-project") { startProject(); }
+  else if (a === "form-type") { form.type = v; sfx("click"); renderForm(); }
+  else if (a === "form-genre") { form.genre = v; form.budget = GENRES.find(function (g) { return g.id === v; }).rec + 4; sfx("click"); renderForm(); }
+  else if (a === "form-dir") { form.dir = v; sfx("click"); renderForm(); }
+  else if (a === "form-cast") { form.cast = v; sfx("click"); renderForm(); }
+  else if (a === "form-win") { form.win = v; renderForm(); }
+  else if (a === "form-dist") { form.dist = v; sfx("click"); renderForm(); }
+  else if (a === "next-week") { advanceWeek(); }
+  else if (a === "quiz-pick") {
+    if (quiz.picked !== null) return;
+    quiz.picked = Number(v);
+    if (quiz.picked === quiz.questions[quiz.i].c) { quiz.score++; sfx("award"); } else sfx("error");
+    renderMain();
+  }
+  else if (a === "quiz-next") {
+    sfx("click");
+    if (quiz.i + 1 >= quiz.questions.length) quiz.done = true;
+    else { quiz.i++; quiz.picked = null; }
+    renderMain();
+  }
+  else if (a === "quiz-restart") { startQuiz(); sfx("pop"); renderMain(); }
+  else if (a === "toggle-theme") { S.theme = S.theme === "dark" ? "light" : "dark"; applyTheme(); persist(); sfx("click"); renderMain(); }
+  else if (a === "toggle-music") { toggleMusic(); }
+  else if (a === "toggle-sfx") { S.sfxOn = !S.sfxOn; persist(); renderMain(); }
+  else if (a === "reset-game") { resetGame(); }
+});
+
+/* ---------------- START ---------------- */
+startQuiz();
+applyTheme();
+render();
+</script>
+</body>
+</html>
